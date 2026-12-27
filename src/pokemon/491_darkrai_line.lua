@@ -36,7 +36,7 @@ local darkrai = {
         -- Energize joker based on change of amount
         if curr_count ~= prev_count and pokermon.energy.is_energizable(joker) then
           local delta = curr_count - prev_count
-          pokermon.energy.energize(joker, pokermon.get_type(joker), nil, true, delta)
+          pokermon.energy.energize(joker, delta, nil, {silent = true, skip_count = true})
           joker.ability.extra.darkrai_ecount = curr_count
         end
       end
@@ -47,7 +47,7 @@ local darkrai = {
     for _, joker in ipairs(G.jokers.cards) do
       local extra = joker.ability and joker.ability.extra
       if extra and extra.darkrai_ecount then
-        pokermon.energy.energize(joker, pokermon.get_type(joker), false, true, -extra.darkrai_ecount)
+        pokermon.energy.energize(joker, -extra.darkrai_ecount, nil, {silent = true, skip_count = true})
       end
       extra.darkrai_ecount = 0
     end
