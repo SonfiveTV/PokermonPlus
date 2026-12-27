@@ -9,9 +9,10 @@ local weakened = {
   needs_enable_flag = true,
   default_compat = false,
   apply = function(self, card, val)
-    card.ability[self.key] = val
-    pokermon.energy.energize(card, -1, nil, {silent = true})
-    card.ability.poke_e_limit_up = (card.ability.poke_e_limit_up or 0) - 1
+    SMODS.Sticker.apply(self, card, val)
+    local amount = val and -1 or 1
+    pokermon.energy.energize(card, amount, nil, {silent = true})
+    card.ability.poke_e_limit_up = (card.ability.poke_e_limit_up or 0) + amount
   end,
   should_apply = function(self, card, center, area, bypass_roll)
     return (area == G.shop_jokers or area == G.pack_cards)
