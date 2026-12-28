@@ -3,22 +3,14 @@ version = "1.0.0"
 dump_lua = true
 priority = 0
 
-
-# Elite Stake positioning (because Nacho is selfish and likes the pretty gold star)
+# Weakened Sticker + Energy Tooltip interaction
 [[patches]]
 [patches.pattern]
-target = '=[SMODS Pokermon "stakes/stakes.lua"]'
-pattern = '''
-applied_stakes = {'gold'},
-above_stake = 'gold',
-'''
-position = 'at'
+target = '=[SMODS Pokermon "functions/energy/energy_ui.lua"]'
+pattern = '''if E.get_count(card) ~= 0 or (card.ability.poke_e_limit_up and card.ability.poke_e_limit_up > 0) then'''
+position = "at"
+payload = '''if E.get_count(card) ~= 0 or (card.ability.poke_e_limit_up and card.ability.poke_e_limit_up > 0) or card.ability.sonfive_weakened then'''
 match_indent = true
-payload = '''
-applied_stakes = {'sonfive_lilac_stake'},
-above_stake = 'sonfive_lilac_stake',
-'''
-
 
 # Pearlescent Deck functionality
 [[patches]]
@@ -28,8 +20,8 @@ pattern = "if card.ability.consumeable and not skip_materialize then card:start_
 position = "after"
 payload = '''
 if _type == 'Joker' and G.GAME.modifiers.sonfive_pearlescent then 
-    pokermon.energy.modify(card, pokermon.get_type(card), -1, true)
-    card.ability.extra.e_limit_up = card.ability.extra.e_limit_up and (card.ability.extra.e_limit_up - 1) or -1
+  pokermon.energy.energize(card, -1, {silent = true})
+  card.ability.poke_e_limit_up = (card.ability.poke_e_limit_up or 0) - 1
 end
 '''
 match_indent = true
@@ -46,23 +38,23 @@ pattern = '''
 '''
 position = "after"
 payload = '''
-    if G.GAME.modifiers.sonfive_pearlescent then
-      local tally = 0
-      for _, joker in ipairs(G.jokers.cards) do
-          if pokermon.energy.get_total_energy(joker) < 0 then tally = tally + 1 end
-      end
-      if tally > 0 then
-        add_round_eval_row({dollars = tally, disp = tally, bonus = true,  name='custom',
-                            text = G.GAME.modifiers.sonfive_pearlescent_text, number = tally, 
-                            number_colour = pokermon.colours.pink or G.C.FILTER, pitch = pitch})
-        pitch = pitch + 0.06
-        dollars = dollars + tally
-      end
+  if G.GAME.modifiers.sonfive_pearlescent then
+    local tally = 0
+    for _, joker in ipairs(G.jokers.cards) do
+      if pokermon.energy.get_count(joker) < 0 then tally = tally + 1 end
     end
+    if tally > 0 then
+      add_round_eval_row({dollars = tally, disp = tally, bonus = true,  name='custom',
+                          text = G.GAME.modifiers.sonfive_pearlescent_text, number = tally, 
+                          number_colour = pokermon.colours.pink or G.C.FILTER, pitch = pitch})
+      pitch = pitch + 0.06
+      dollars = dollars + tally
+    end
+  end
 '''
 match_indent = true
 
-
+# Lechonk
 [[patches]]
 [patches.pattern]
 target = "functions/state_events.lua"

@@ -19,3 +19,9 @@ if (SMODS.Mods["Pokermon"] or {}).can_load and SMODS.Mods["Pokermon"] and not po
       end
     end
   end
+
+-- Elite Stake positioning (because Nacho is selfish and likes the pretty gold star)
+SMODS.Stake:take_ownership('poke_elite', {
+  applied_stakes = {'sonfive_lilac_stake'},
+  above_stake = 'sonfive_lilac_stake',
+}, true)

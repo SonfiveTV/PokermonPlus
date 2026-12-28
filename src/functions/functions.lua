@@ -1,3 +1,5 @@
+local E = pokermon.energy
+
 -- Describe all the logic for debuffing or undebuffing
 
 -- return values: true, false, or 'prevent_debuff'
@@ -12,30 +14,6 @@ SMODS.current_mod.set_debuff = function(card)
    if card.config.center_key == "j_sonfive_garganacl" then return 'prevent_debuff' end
 
    return false
-end
-
--- copy of `is_energizable` but for centers instead
-local energizable_vanilla = assert(SMODS.load_file("functions/energizable_vanilla.lua", "Pokermon"))()
-local is_center_energizable = function(center)
-  if energizable_vanilla[center.name] then
-    return true
-  end
-  -- Regular case
-  if type(center.config.extra) == "table" then
-    for name, _ in pairs(pokermon.energy.values) do
-      if type(center.config.extra[name]) == "number" then
-        return true
-      end
-    end
-  elseif type(center.config.extra) == "number" then
-    return true
-  -- More generic check for energizable values that aren't in ability.extra
-  else
-    for k, _ in pairs(pokermon.energy.values) do
-      if center.config[pokermon.energy.values[k]] and center.config[pokermon.energy.values[k]] > 0 then return true end
-    end
-  end
-  return false
 end
 
 -- workaround for `get_family_keys` taking a card instead of a center
@@ -66,7 +44,7 @@ SMODS.current_mod.reset_game_globals = function(run_start)
         local family_key_set = get_family_key_set(center)
         for k, _ in pairs(family_key_set) do
           local rel_center = G.P_CENTERS[k]
-          if rel_center and is_center_energizable(rel_center) then
+          if rel_center and E.is_energizable(rel_center) then
             center.sonfive_weakened_compat = true
             break
           end
@@ -130,54 +108,25 @@ SMODS.current_mod.calculate = function(self, context)
 
 end
 
--- Void Deck Negative Energy check
-local cae_ref = pokermon.energy.can_apply_energy
-pokermon.energy.can_apply_energy = function(card, etype, ...)
-  local ret = cae_ref(card, etype, ...)
-  if not ret and G.GAME.neg_energy_trigger and pokermon.energy.get_total_energy(card) <= pokermon.energy.max + (G.GAME.energy_plus or 0) + (type(card.ability.extra) == "table" and card.ability.extra.e_limit_up or 0) then ret = true end
+-- Void Deck Checks
+local can_increase_ref = E.can_increase
+E.can_increase = function(card, etype)
+  local ret = can_increase_ref(card, etype)
+  if ret == false and G.GAME.modifiers.void
+      and card.edition and card.edition.negative
+      and E.get_count(card) == E.get_card_maximum(card) then
+    ret = true
+  end
   return ret
 end
 
-local can_use_ref = pokermon.energy.can_use
-pokermon.energy.can_use = function(self, card)
-  if G.GAME.modifiers.void and card.edition and card.edition.negative then G.GAME.neg_energy_trigger = true
-  elseif G.GAME.neg_energy_trigger then G.GAME.neg_energy_trigger = nil end
-  local ret = can_use_ref(self, card)
-  return ret
-end
-
-local energy_use_ref = pokermon.energy.use
-pokermon.energy.use = function(self, card, area, copier, highlighted, exclude_spoon)
-  if G.GAME.modifiers.void and card.edition and card.edition.negative then G.GAME.neg_energy_trigger = true
-  elseif G.GAME.neg_energy_trigger then G.GAME.neg_energy_trigger = nil end
+local energy_use_ref = E.e_use
+E.e_use = function(self, card, area, copier, highlighted, exclude_spoon)
+  local choice = self:can_use(card)
+  if choice and G.GAME.modifiers.void and card.edition and card.edition.negative then
+    choice.ability.poke_e_limit_up = (choice.ability.poke_e_limit_up or 0) + 1
+  end
   energy_use_ref(self, card, area, copier, highlighted, exclude_spoon)
-end
-
-local increment_energy_ref = pokermon.energy.modify
-pokermon.energy.modify = function(card, etype, amount, silent)
-  if G.GAME.modifiers.void and G.GAME.neg_energy_trigger then
-    card.ability.extra.e_limit_up = (card.ability.extra.e_limit_up or 0) + 1
-    G.GAME.neg_energy_trigger = nil
-  end
-  increment_energy_ref(card, etype, amount, silent)
-end
-
-
-
-
-
--- Making the energy counter tooltip show at 0 energy for weakened jokers
-local type_tooltip_ref = pokermon.type_tooltip
-pokermon.type_tooltip = function(self, info_queue, center)
-  if (center.ability and center.ability.extra and type(center.ability.extra) == "table" and
-      center.ability.sonfive_weakened and (pokermon.energy.get_total_energy(center) == 0)) or 
-      (center.ability and center.ability.extra and type(center.ability.extra) == "table" and
-      G.GAME.modifiers.pearlescent and (pokermon.energy.get_total_energy(center) == 0))
-      then
-    info_queue[#info_queue+1] = {set = 'Other', key = "energy",
-        vars = {pokermon.energy.get_total_energy(center), pokermon.energy.max + (G.GAME.energy_plus or 0) + (center.ability.extra.e_limit_up or 0)}}
-  end
-  type_tooltip_ref(self, info_queue, center)
 end
 
 function sonfive_base_evo_name(card)
