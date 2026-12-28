@@ -20,7 +20,7 @@ pattern = "if card.ability.consumeable and not skip_materialize then card:start_
 position = "after"
 payload = '''
 if _type == 'Joker' and G.GAME.modifiers.sonfive_pearlescent then 
-  pokermon.energy.energize(card, -1, nil, {silent = true})
+  pokermon.energy.energize(card, -1, {silent = true})
   card.ability.poke_e_limit_up = (card.ability.poke_e_limit_up or 0) - 1
 end
 '''

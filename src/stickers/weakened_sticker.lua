@@ -11,7 +11,7 @@ local weakened = {
   apply = function(self, card, val)
     SMODS.Sticker.apply(self, card, val)
     local amount = val and -1 or 1
-    pokermon.energy.energize(card, amount, nil, {silent = true})
+    pokermon.energy.energize(card, amount, {silent = true})
     card.ability.poke_e_limit_up = (card.ability.poke_e_limit_up or 0) + amount
   end,
   should_apply = function(self, card, center, area, bypass_roll)
